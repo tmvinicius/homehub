@@ -5,6 +5,7 @@ import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenExpiredExcep
 import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenRevokedException;
 import br.com.tmvinicius.home.hub.domain.exception.auth.TokenInvalidException;
 import br.com.tmvinicius.home.hub.domain.exception.user.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+@Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
     //Invalid - Email, Password, User, UserLogin - Ex
@@ -66,7 +68,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleGenericEx(Exception ex, WebRequest request){
-        return buildResponse(ex, "INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR, request);
+        log.error("Erro não tratado!!!");
+        return buildResponse(ex, "Erro interno","INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 
     private ResponseEntity<Object> buildResponse(Exception ex,
@@ -79,6 +82,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
         RestError error = RestError.builder()
                 .errorCode(errorCode)
                 .errorMessage(ex.getMessage())
+                .status(status.value())
+                .path(servletWebRequest.getRequest().getRequestURI())
+                .build();
+
+        return handleExceptionInternal(ex, error, new HttpHeaders(), status, request);
+    }
+
+    private ResponseEntity<Object> buildResponse(Exception ex,
+                                                 String message,
+                                                 String errorCode,
+                                                 HttpStatus status,
+                                                 WebRequest request){
+
+        ServletWebRequest servletWebRequest = (ServletWebRequest) request;
+
+        RestError error = RestError.builder()
+                .errorCode(errorCode)
+                .errorMessage(message)
                 .status(status.value())
                 .path(servletWebRequest.getRequest().getRequestURI())
                 .build();
