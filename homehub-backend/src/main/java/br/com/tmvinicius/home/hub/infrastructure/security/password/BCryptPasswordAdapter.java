@@ -20,6 +20,6 @@ public final class BCryptPasswordAdapter implements PasswordEncoder {
     @Override
     public Password encode(Password rawPassword) {
         String encodedPassword = encoder.encode(rawPassword.getValue());
-        return new Password (encodedPassword);
+        return Password.fromHash(encodedPassword);
     }
 }
