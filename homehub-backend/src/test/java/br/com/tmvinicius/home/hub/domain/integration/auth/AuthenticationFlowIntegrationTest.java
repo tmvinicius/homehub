@@ -7,6 +7,7 @@ import br.com.tmvinicius.home.hub.domain.model.user.Email;
 import br.com.tmvinicius.home.hub.domain.model.user.Password;
 import br.com.tmvinicius.home.hub.domain.model.user.User;
 import br.com.tmvinicius.home.hub.domain.model.user.UserRole;
+import br.com.tmvinicius.home.hub.domain.port.out.auth.LoginAttemptLimiter;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.PasswordEncoder;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.RefreshTokenGenerator;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.RefreshTokenRepository;
@@ -46,6 +47,9 @@ class AuthenticationFlowIntegrationTest {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Mock
+    private LoginAttemptLimiter loginAttemptLimiter;
+
     private LoginUseCaseImpl loginUseCase;
     private RefreshTokenUseCaseImpl refreshTokenUseCase;
     private VerifyTokenUseCaseImpl verifyTokenUseCase;
@@ -70,7 +74,8 @@ class AuthenticationFlowIntegrationTest {
                 userRepository,
                 tokenProvider,
                 passwordEncoder,
-                refreshTokenUseCase
+                refreshTokenUseCase,
+                loginAttemptLimiter
         );
 
         verifyTokenUseCase = new VerifyTokenUseCaseImpl(tokenProvider);
