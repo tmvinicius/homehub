@@ -1,9 +1,6 @@
 package br.com.tmvinicius.home.hub.infrastructure.web.exception;
 
-import br.com.tmvinicius.home.hub.domain.exception.auth.InvalidRefreshTokenException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenExpiredException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenRevokedException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.TokenInvalidException;
+import br.com.tmvinicius.home.hub.domain.exception.auth.*;
 import br.com.tmvinicius.home.hub.domain.exception.user.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -64,6 +61,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<Object> handleUserNotFoundEx(UserNotFoundException ex, WebRequest request){
         return buildResponse(ex, "USER_NOT_FOUND", HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<Object> handleTooManyLoginAttempstsEx(TooManyLoginAttemptsException ex, WebRequest request){
+        return buildResponse(ex, "TOO_MANY_LOGIN_ATTEMPTS", HttpStatus.TOO_MANY_REQUESTS, request);
     }
 
     @ExceptionHandler(Exception.class)

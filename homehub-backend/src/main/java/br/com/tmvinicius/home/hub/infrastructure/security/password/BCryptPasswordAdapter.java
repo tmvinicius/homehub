@@ -7,9 +7,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public final class BCryptPasswordAdapter implements PasswordEncoder {
 
     private final BCryptPasswordEncoder encoder;
+    private final String dummyHash;
 
     public BCryptPasswordAdapter(BCryptPasswordEncoder encoder){
         this.encoder = encoder;
+        this.dummyHash = encoder.encode("dummy-password");
     }
 
     @Override
@@ -21,5 +23,10 @@ public final class BCryptPasswordAdapter implements PasswordEncoder {
     public Password encode(Password rawPassword) {
         String encodedPassword = encoder.encode(rawPassword.getValue());
         return Password.fromHash(encodedPassword);
+    }
+
+    @Override
+    public void verifyAgainstDummy(Password rawPassword) {
+        encoder.matches(rawPassword.getValue(), dummyHash);
     }
 }

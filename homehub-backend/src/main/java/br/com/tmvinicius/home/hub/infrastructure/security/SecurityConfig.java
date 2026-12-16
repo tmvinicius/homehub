@@ -1,5 +1,6 @@
 package br.com.tmvinicius.home.hub.infrastructure.security;
 
+import br.com.tmvinicius.home.hub.domain.port.out.auth.LoginAttemptLimiter;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.PasswordEncoder;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.RefreshTokenGenerator;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.TokenProvider;
@@ -12,6 +13,7 @@ import br.com.tmvinicius.home.hub.infrastructure.security.jwt.RefreshTokenAdapte
 import br.com.tmvinicius.home.hub.infrastructure.security.jwt.RefreshTokenProperties;
 import br.com.tmvinicius.home.hub.infrastructure.security.password.BCryptPasswordAdapter;
 import br.com.tmvinicius.home.hub.infrastructure.security.password.BCryptProperties;
+import br.com.tmvinicius.home.hub.infrastructure.security.ratelimit.InMemoryLoginAttemptLimiter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +21,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+
+import java.time.Clock;
+import java.time.Duration;
 
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, BCryptProperties.class})
@@ -66,7 +71,9 @@ public class SecurityConfig {
         return new RestAccessDeniedHandler();
     }
 
-
-
+    @Bean
+    public LoginAttemptLimiter loginAttemptLimiter() {
+        return new InMemoryLoginAttemptLimiter(5, Duration.ofMinutes(15), Clock.systemUTC());
+    }
 
 }
