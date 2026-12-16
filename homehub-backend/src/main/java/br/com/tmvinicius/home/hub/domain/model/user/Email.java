@@ -27,6 +27,10 @@ public class Email {
 
     public void validateEmail(String email){
 
+        if(email == null || email.isBlank()){
+            throw new InvalidEmailException("Preencha o email!");
+        }
+
         final String EMAIL_PATTERN = "^[_A-Za-z0-9-\\+]+(\\.[_A-Za-z0-9-]+)*@"
                 + "[A-Za-z0-9-]+(\\.[A-Za-z0-9]+)*(\\.[A-Za-z]{2,})$";
 

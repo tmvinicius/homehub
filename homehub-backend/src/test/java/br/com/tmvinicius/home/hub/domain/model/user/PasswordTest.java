@@ -18,9 +18,15 @@ public class PasswordTest {
     }
 
     @Test
-    void shouldThrowNullPointerExceptionWhenPasswordIsNull(){
-        assertThrows( NullPointerException.class,
+    void shouldThrowInvalidPasswordExceptionWhenPasswordIsNull(){
+        assertThrows( InvalidPasswordException.class,
                 () -> new Password(null));
+    }
+
+    @Test
+    void shouldThrowInvalidPasswordExceptionWhenPasswordIsBlank(){
+        assertThrows( InvalidPasswordException.class,
+                () -> new Password("   "));
     }
 
     @Test

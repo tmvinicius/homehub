@@ -5,6 +5,8 @@ import br.com.tmvinicius.home.hub.domain.model.user.Email;
 import br.com.tmvinicius.home.hub.domain.model.user.UserRole;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.TokenProvider;
 import br.com.tmvinicius.home.hub.infrastructure.security.filter.JwtFilter;
+import br.com.tmvinicius.home.hub.infrastructure.security.handler.RestAccessDeniedHandler;
+import br.com.tmvinicius.home.hub.infrastructure.security.handler.RestAuthenticationEntryPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +31,8 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(
@@ -70,7 +76,19 @@ class WebSecurityConfigIntegrationTest {
     void shouldDenyRegularUserFromUsersEndpoints() throws Exception {
         mockMvc.perform(get("/api/users/test")
                         .header("Authorization", "Bearer user-token"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"))
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void shouldReturnUnauthenticatedJsonWhenNoTokenOnProtectedEndpoint() throws Exception {
+        mockMvc.perform(get("/api/users/test"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
@@ -83,7 +101,7 @@ class WebSecurityConfigIntegrationTest {
     @Test
     void shouldRequireAuthenticationForAnyOtherEndpoint() throws Exception {
         mockMvc.perform(get("/private"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/private")
                         .header("Authorization", "Bearer user-token"))
@@ -106,6 +124,16 @@ class WebSecurityConfigIntegrationTest {
         @Bean
         TokenProvider tokenProvider() {
             return mock(TokenProvider.class);
+        }
+
+        @Bean
+        AuthenticationEntryPoint authenticationEntryPoint() {
+            return new RestAuthenticationEntryPoint();
+        }
+
+        @Bean
+        AccessDeniedHandler accessDeniedHandler() {
+            return new RestAccessDeniedHandler();
         }
 
         @Bean

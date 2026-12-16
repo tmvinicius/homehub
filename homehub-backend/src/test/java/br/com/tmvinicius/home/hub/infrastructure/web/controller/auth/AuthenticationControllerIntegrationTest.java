@@ -1,6 +1,7 @@
 package br.com.tmvinicius.home.hub.infrastructure.web.controller.auth;
 
 import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenExpiredException;
+import br.com.tmvinicius.home.hub.domain.exception.auth.TooManyLoginAttemptsException;
 import br.com.tmvinicius.home.hub.domain.exception.user.InvalidUserLoginException;
 import br.com.tmvinicius.home.hub.domain.model.auth.AuthenticatedUser;
 import br.com.tmvinicius.home.hub.domain.model.auth.LoginResult;
@@ -24,9 +25,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -101,6 +105,49 @@ class AuthenticationControllerIntegrationTest {
                 .andExpect(jsonPath("$.path").value("/api/auth/login"));
 
         verifyNoInteractions(loginUseCase);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenLoginEmailIsMissing() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password": "Home@123"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("EMAIL_INVALID"));
+
+        verifyNoInteractions(loginUseCase);
+    }
+
+    @Test
+    void shouldReturnTooManyRequestsWhenLoginIsBlocked() throws Exception {
+        when(loginUseCase.userLogin(any(), any()))
+                .thenThrow(new TooManyLoginAttemptsException("Muitas tentativas"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "user@homehub.dev", "password": "Home@123"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.errorCode").value("TOO_MANY_LOGIN_ATTEMPTS"));
+    }
+
+    @Test
+    void shouldReturnFixedInternalErrorMessageWhenUnexpectedExceptionOccurs() throws Exception {
+        when(loginUseCase.userLogin(any(), any()))
+                .thenThrow(new IllegalStateException("detalhe-interno-secreto"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "user@homehub.dev", "password": "Home@123"}
+                                """))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.errorMessage").value("Erro interno"))
+                .andExpect(content().string(not(containsString("detalhe-interno-secreto"))));
     }
 
     @Test

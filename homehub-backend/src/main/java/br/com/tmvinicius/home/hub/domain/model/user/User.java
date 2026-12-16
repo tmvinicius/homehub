@@ -28,7 +28,7 @@ public class User {
         this.email = email;
         this.password = password;
         this.createdAt = LocalDateTime.now();
-        this.role = UserRole.ADMIN;
+        this.role = UserRole.USER;
         this.active = Boolean.TRUE;
     }
 

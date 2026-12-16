@@ -1,10 +1,8 @@
 package br.com.tmvinicius.home.hub.infrastructure.web.exception;
 
-import br.com.tmvinicius.home.hub.domain.exception.auth.InvalidRefreshTokenException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenExpiredException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.RefreshTokenRevokedException;
-import br.com.tmvinicius.home.hub.domain.exception.auth.TokenInvalidException;
+import br.com.tmvinicius.home.hub.domain.exception.auth.*;
 import br.com.tmvinicius.home.hub.domain.exception.user.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +13,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+@Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
     //Invalid - Email, Password, User, UserLogin - Ex
@@ -64,9 +63,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
         return buildResponse(ex, "USER_NOT_FOUND", HttpStatus.NOT_FOUND, request);
     }
 
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<Object> handleTooManyLoginAttempstsEx(TooManyLoginAttemptsException ex, WebRequest request){
+        return buildResponse(ex, "TOO_MANY_LOGIN_ATTEMPTS", HttpStatus.TOO_MANY_REQUESTS, request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleGenericEx(Exception ex, WebRequest request){
-        return buildResponse(ex, "INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR, request);
+        log.error("Erro não tratado!!!");
+        return buildResponse(ex, "Erro interno","INTERNAL_ERROR", HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 
     private ResponseEntity<Object> buildResponse(Exception ex,
@@ -79,6 +84,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler{
         RestError error = RestError.builder()
                 .errorCode(errorCode)
                 .errorMessage(ex.getMessage())
+                .status(status.value())
+                .path(servletWebRequest.getRequest().getRequestURI())
+                .build();
+
+        return handleExceptionInternal(ex, error, new HttpHeaders(), status, request);
+    }
+
+    private ResponseEntity<Object> buildResponse(Exception ex,
+                                                 String message,
+                                                 String errorCode,
+                                                 HttpStatus status,
+                                                 WebRequest request){
+
+        ServletWebRequest servletWebRequest = (ServletWebRequest) request;
+
+        RestError error = RestError.builder()
+                .errorCode(errorCode)
+                .errorMessage(message)
                 .status(status.value())
                 .path(servletWebRequest.getRequest().getRequestURI())
                 .build();
