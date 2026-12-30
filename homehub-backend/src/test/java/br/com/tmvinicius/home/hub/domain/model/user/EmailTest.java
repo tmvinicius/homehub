@@ -20,9 +20,15 @@ public class EmailTest  {
     }
 
     @Test
-    void shouldThrowNullPointerExceptionWhenEmailIsNull(){
-        assertThrows(NullPointerException.class,
+    void shouldThrowInvalidEmailExceptionWhenEmailIsNull(){
+        assertThrows(InvalidEmailException.class,
                 () -> new Email(null));
+    }
+
+    @Test
+    void shouldThrowInvalidEmailExceptionWhenEmailIsBlank(){
+        assertThrows(InvalidEmailException.class,
+                () -> new Email("   "));
     }
 
     @Test

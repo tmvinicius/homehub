@@ -1,5 +1,6 @@
 package br.com.tmvinicius.home.hub.infrastructure.security.filter;
 
+import br.com.tmvinicius.home.hub.domain.exception.auth.TokenInvalidException;
 import br.com.tmvinicius.home.hub.domain.model.auth.AuthenticatedUser;
 import br.com.tmvinicius.home.hub.domain.port.out.auth.TokenProvider;
 import jakarta.servlet.FilterChain;
@@ -46,14 +47,14 @@ public class JwtFilter extends OncePerRequestFilter {
 
         final String jwtToken = authHeader.substring(7);
 
-        AuthenticatedUser user;
-        try {
-            user = tokenProvider.parseAndValidate(jwtToken);
-        } catch (Exception e) {
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
             return null;
         }
 
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+        AuthenticatedUser user;
+        try {
+            user = tokenProvider.parseAndValidate(jwtToken);
+        } catch (TokenInvalidException e) {
             return null;
         }
 

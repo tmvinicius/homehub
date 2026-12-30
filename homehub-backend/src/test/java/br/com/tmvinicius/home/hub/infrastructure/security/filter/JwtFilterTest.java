@@ -114,12 +114,6 @@ class JwtFilterTest {
         SecurityContextHolder.getContext().setAuthentication(existingAuthentication);
 
         String token = "valid-token";
-        AuthenticatedUser parsedUser = new AuthenticatedUser(
-                UUID.randomUUID(),
-                new Email("admin@homehub.local"),
-                UserRole.ADMIN);
-
-        when(tokenProvider.parseAndValidate(token)).thenReturn(parsedUser);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer " + token);
@@ -128,7 +122,7 @@ class JwtFilterTest {
         jwtFilter.doFilter(request, response, filterChain);
 
         assertSame(existingAuthentication, SecurityContextHolder.getContext().getAuthentication());
-        verify(tokenProvider).parseAndValidate(token);
+        verify(tokenProvider, never()).parseAndValidate(any());
         verify(filterChain).doFilter(request, response);
     }
 }

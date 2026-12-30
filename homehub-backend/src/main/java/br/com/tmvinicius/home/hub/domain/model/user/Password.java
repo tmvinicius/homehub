@@ -41,6 +41,10 @@ public class Password {
 
     public static void validatePassword(String password){
 
+        if(password == null || password.isBlank()){
+            throw new InvalidPasswordException("A senha não pode ser vazia!");
+        }
+
         final String PASSWORD_PATTERN =
                 "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@#$%^&+=!]).{6,15}$";
 

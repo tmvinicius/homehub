@@ -8,4 +8,7 @@ public interface PasswordEncoder {
     boolean verify(Password rawPassword, Password encodedPassword);
 
     Password encode(Password rawPassword);
+
+    void verifyAgainstDummy(Password rawPassword);
+
 }
